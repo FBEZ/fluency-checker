@@ -39,37 +39,39 @@ class StringMarkdownHeaderTextSplitter(MarkdownHeaderTextSplitter):
         return result
    
 
-class TwoSentenceSplitterIgnoringCode(MarkdownSplitter):
+
+
+class TwoSentenceSplitterIgnoringCode:
     """
-    Splits markdown text into two-sentence chunks, ignoring text inside
-    triple-backtick code fences.
+    Removes fenced code blocks from markdown and splits the remaining text
+    into two-sentence chunks.
     """
-    
-    CODE_BLOCK_RE = re.compile(r"```.*?\n.*?```", re.DOTALL)
-    
+
+    FENCE_RE = re.compile(r'^[ \t]*```')   # matches ``` fences
+
     def split_text(self, text: str) -> List[str]:
-        # Step 1: Identify code blocks
-        code_blocks = {m.span(): m.group() for m in self.CODE_BLOCK_RE.finditer(text)}
-        
-        # Step 2: Mask code blocks with placeholders to avoid splitting
-        masked_text = text
-        placeholders = {}
-        for i, (span, block) in enumerate(code_blocks.items()):
-            placeholder = f"__CODE_BLOCK_{i}__"
-            placeholders[placeholder] = block
-            start, end = span
-            masked_text = masked_text[:start] + placeholder + masked_text[end:]
-        
-        # Step 3: Split masked text into sentences
-        sentences = sent_tokenize(masked_text)
-        
-        # Step 4: Combine sentences into 2-sentence chunks
+        # ---------- 1. Remove fenced code blocks ----------
+        lines = text.splitlines()
+        cleaned = []
+        inside_code = False
+
+        for line in lines:
+            if self.FENCE_RE.match(line):
+                inside_code = not inside_code
+                continue
+            if not inside_code:
+                cleaned.append(line)
+
+        cleaned_text = "\n".join(cleaned)
+
+        # ---------- 2. Sentence splitting ----------
+        sentences = sent_tokenize(cleaned_text)
+
+        # ---------- 3. Group sentences into pairs ----------
         chunks = []
         for i in range(0, len(sentences), 2):
-            chunk = " ".join(sentences[i:i+2])
-            # Restore code blocks
-            for placeholder, block in placeholders.items():
-                chunk = chunk.replace(placeholder, block)
-            chunks.append(chunk.strip())
-        
+            group = " ".join(sentences[i:i+2]).strip()
+            if group:
+                chunks.append(group)
+
         return chunks

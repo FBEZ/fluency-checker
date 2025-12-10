@@ -10,6 +10,7 @@ from datetime import datetime
 load_dotenv()
 
 model_name = "anthropic/claude-sonnet-4.5"
+#qwen/qwen3-235b-a22b-2507
 
 llm = ChatOpenAI(
     model=model_name,  # Free tier model
