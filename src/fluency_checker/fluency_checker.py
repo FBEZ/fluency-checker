@@ -10,6 +10,10 @@ from .splitter import MarkdownSplitter
 from .prompts.fluency_prompt_pydantic import fluency_prompt
 from .models import FluencySegment
 import json, re
+import logging
+
+# Set up logger for this module
+logger = logging.getLogger(__name__)
 
 class FluencyChecker:
     """Checks fluency of markdown text using an LLM.
@@ -142,12 +146,19 @@ class FluencyChecker:
         try:
             # Attempt to parse the LLM response as JSON
             parsed = json.loads(content)
-        except json.JSONDecodeError:
+        except json.JSONDecodeError as e:
+            # Log the parsing failure with details
+            logger.warning(
+                f"Failed to parse LLM response as JSON. "
+                f"Error: {e}. "
+                f"Raw content (first 200 chars): {content[:200]}..."
+            )
             # If LLM returns invalid JSON, degrade gracefully with default values
             parsed = {
                 "grammatical": False,
                 "natural": False,
-                "suggestions": [content.strip()]
+                "suggestions": ["parsing-error"],
+                "raw": content
             }
 
         # Ensure all required fields exist with proper types
@@ -155,4 +166,5 @@ class FluencyChecker:
             "grammatical": bool(parsed.get("grammatical", False)),
             "natural": bool(parsed.get("natural", False)),
             "suggestions": list(parsed.get("suggestions", [])),
+            "raw": content
         }

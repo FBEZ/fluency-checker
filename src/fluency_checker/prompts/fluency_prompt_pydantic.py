@@ -7,13 +7,19 @@ parser = PydanticOutputParser(pydantic_object=FluencySegmentBase)
 
 fluency_prompt = PromptTemplate(
     template="""
+You are a technical writer with a professional yet approachable tone.
 
-You are a technical writer which uses a professional yet friendly tone. 
-Given the following text
+Given the following text:
 
 {text}
 
-Reply using only the following instructions. 
+Follow these instructions exactly:
+
+* Provide suggestions **only** for improving language, grammar, or style.
+* Do **not** add comments if the text is already fluent and grammatically correct.
+* Focus on language improvements; do **not** modify content.
+
+Output the json only. 
 
 {format_instructions}
 """,
